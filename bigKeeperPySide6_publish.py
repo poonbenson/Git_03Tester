@@ -1,4 +1,4 @@
-winTitlePrefix = 'BigKeeper_20261117a'
+winTitlePrefix = 'BigKeeper_20261117b'
 #winTitlePrefix = 'BigKeeper_20250810a - For Release'
 #This have to match the line in the launcher.bat lines, to keep launcher singleton:
 #taskkill /FI "WINDOWTITLE eq BigKeeper_*" /F
@@ -311,6 +311,7 @@ def standalonePaletteBuild():
     palette.setColor(QPalette.Button, themeWindowColor)
     palette.setColor(QPalette.ButtonText, themeTextColor)
     palette.setColor(QPalette.Highlight, themeHighlightColor)
+    palette.setColor(QPalette.Disabled, QPalette.WindowText, themeDisabledTextColor)
     palette.setColor(QPalette.Disabled, QPalette.Text, themeDisabledTextColor)
     palette.setColor(QPalette.Disabled, QPalette.ButtonText, themeDisabledTextColor)
     return palette
@@ -3659,8 +3660,8 @@ class BigMainWindow(UiPy.Ui_MainWindow, QMainWindow):
         # Entire Task Folder is left, and [i] has nothing to show and greys out too. Its tooltip
         # tells a project with no bigSyncTaskPreset.txt from one whose preset has no row for this
         # Task Type. The Entire Task Folder carries every folder and version, so Folders and
-        # Versions switch to All and grey out. Back on Pre-Defined Folders they return to the
-        # picks they had.
+        # Versions switch to All and grey out, and so does [i]. Back on Pre-Defined Folders they
+        # return to the picks they had.
         dialog = QDialog(self)
         dialog.setWindowTitle('Send to BigSync')
         dialogLayout = QVBoxLayout(dialog)
@@ -3816,6 +3817,7 @@ class BigMainWindow(UiPy.Ui_MainWindow, QMainWindow):
                     eachRadioButton.setChecked(True)
             foldersWidget.setEnabled(inValue == 0)
             versionsWidget.setEnabled(inValue == 0)
+            infoButton.setEnabled(inValue == 0)
 
         folderModeRefresh(0)
         folderSlider.valueChanged.connect(folderModeRefresh)
