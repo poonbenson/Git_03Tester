@@ -1,4 +1,4 @@
-winTitlePrefix = 'BigKeeper_20261117b'
+winTitlePrefix = 'BigKeeper_20261204a'
 #winTitlePrefix = 'BigKeeper_20250810a - For Release'
 #This have to match the line in the launcher.bat lines, to keep launcher singleton:
 #taskkill /FI "WINDOWTITLE eq BigKeeper_*" /F
@@ -3661,7 +3661,9 @@ class BigMainWindow(UiPy.Ui_MainWindow, QMainWindow):
         # tells a project with no bigSyncTaskPreset.txt from one whose preset has no row for this
         # Task Type. The Entire Task Folder carries every folder and version, so Folders and
         # Versions switch to All and grey out, and so does [i]. Back on Pre-Defined Folders they
-        # return to the picks they had.
+        # return to the picks they had. Folders All also ticks, in the review, the task's top
+        # folders no preset row names. [Preset Path] opens the project's folder with
+        # bigSyncTaskPreset.txt selected, and greys out when the project has none.
         dialog = QDialog(self)
         dialog.setWindowTitle('Send to BigSync')
         dialogLayout = QVBoxLayout(dialog)
@@ -3767,9 +3769,16 @@ class BigMainWindow(UiPy.Ui_MainWindow, QMainWindow):
         dialogLayout.addWidget(saveGroupBox)
         dialogLayout.addSpacing(8)
 
+        presetFullName = os.path.normpath(os.path.join(self.subDict[self.selProjPath], bigSyncTaskPresetName))
+        presetPathButton = QPushButton('Preset Path')
+        presetPathButton.setEnabled(os.path.isfile(presetFullName))
+        presetPathButton.setToolTip(presetFullName)
+        presetPathButton.clicked.connect(lambda : subprocess.Popen('explorer /select,"{}"'.format(presetFullName)))
+
         buttonLayout = QHBoxLayout()
         okButton = QPushButton('OK')
         cancelButton = QPushButton('Cancel')
+        buttonLayout.addWidget(presetPathButton)
         buttonLayout.addStretch()
         buttonLayout.addWidget(okButton)
         buttonLayout.addWidget(cancelButton)
@@ -3849,7 +3858,7 @@ class BigMainWindow(UiPy.Ui_MainWindow, QMainWindow):
                     folderText = 'Pre-Defined Folders (use Preset)'
                 else:
                     folderText = 'Pre-Defined Folders (All)'
-                itemRows = self.bigSyncItemRowsBuild(inTaskPath, latestCount, presetRowsChoose())
+                itemRows = self.bigSyncItemRowsBuild(inTaskPath, latestCount, presetRowsChoose(), folderMode == 'all')
                 if itemRows == []:
                     QMessageBox.information(dialog, 'message', 'Send to BigSync\n\nNothing in this task matches {} :\n\n{}'.format(bigSyncTaskPresetName, inTaskPath))
                     continue
@@ -3952,14 +3961,15 @@ class BigMainWindow(UiPy.Ui_MainWindow, QMainWindow):
         return collectedItems
 
 
-    def bigSyncItemRowsBuild(self, inTaskPath, inLatestCount, inPresetRows):
+    def bigSyncItemRowsBuild(self, inTaskPath, inLatestCount, inPresetRows, inOthersTicked):
         println('\ndef >>>>> bigSyncItemRowsBuild')
 
         # [from, full path, ticked] rows for the review. Each preset row is collected on its own,
         # so the review can say which row picked an item, written as in the preset. An item two
         # rows pick shows once, under the first. The task's top folders those rows do not name
-        # follow, unticked : ticking one sends that folder whole. Windows ignores case, so the name
-        # check does too. An empty list when the task has nothing at all to list.
+        # follow, ticked as inOthersTicked says (Folders All ticks them) : a ticked one is sent
+        # whole, whatever Versions says. Windows ignores case, so the name check does too. An
+        # empty list when the task has nothing at all to list.
         itemRows = []
         for eachRow in inPresetRows:
             for eachPath in self.bigSyncTaskItemsCollect(inTaskPath, inLatestCount, [eachRow]):
@@ -3970,7 +3980,7 @@ class BigMainWindow(UiPy.Ui_MainWindow, QMainWindow):
         for eachName in sorted(os.listdir(inTaskPath), key=str.lower):
             eachPath = os.path.join(inTaskPath, eachName)
             if os.path.isdir(eachPath) and os.path.normcase(eachName) not in presetFolderNames:
-                itemRows.append(['Not in preset', eachPath, False])
+                itemRows.append(['Not in preset', eachPath, inOthersTicked])
 
         return itemRows
 
